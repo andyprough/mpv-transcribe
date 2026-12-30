@@ -1,0 +1,19 @@
+# No recordings, local case material, or runtime state in this repository.
+*.m4a
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.aac
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.avi
+*.mpeg
+*.mpg
+*.opus
+*.sock
+*.lock
+.env
+__pycache__/

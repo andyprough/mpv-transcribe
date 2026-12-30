@@ -1,0 +1,13 @@
+#!/bin/sh
+# Send one of three playback commands to the dedicated local mpv socket.
+socket="${XDG_CACHE_HOME:-$HOME/.cache}/mpv-transcribe/control.sock"
+[ -S "$socket" ] || exit 0
+
+case "${1:-}" in
+    toggle) cmd='{"command":["cycle","pause"]}' ;;
+    back) cmd='{"command":["seek",-3,"relative+exact"]}' ;;
+    forward) cmd='{"command":["seek",3,"relative+exact"]}' ;;
+    *) exit 1 ;;
+esac
+
+printf '%s\n' "$cmd" | socat - UNIX-CONNECT:"$socket" >/dev/null

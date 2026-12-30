@@ -1,0 +1,9 @@
+# These commands are found through the PATH set by mpv-transcribe.
+"mpv-transcribe-control toggle"
+    Mod1 + z
+
+"mpv-transcribe-control back"
+    Mod1 + x
+
+"mpv-transcribe-control forward"
+    Mod1 + a

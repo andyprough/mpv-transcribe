@@ -1,0 +1,59 @@
+#!/bin/bash
+# Launch a single local mpv transcription session.
+set -u
+umask 077
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/mpv-transcribe"
+config="${XDG_CONFIG_HOME:-$HOME/.config}/mpv-transcribe/xbindkeysrc"
+# xbindkeys launches the companion command through the shell.
+export PATH="$HOME/.local/bin:$PATH"
+
+if [ "$#" -gt 1 ]; then
+    printf 'Usage: %s [audio-or-video-file]\n' "$0" >&2
+    exit 2
+fi
+
+if [ "$#" -eq 0 ]; then
+    file=$(zenity --file-selection \
+        --title="Select an audio or video file for transcription") || exit 0
+else
+    file="$1"
+fi
+
+if [ ! -f "$file" ] || [ ! -r "$file" ]; then
+    zenity --error --text="Cannot read the selected local file."
+    exit 1
+fi
+
+if [ ! -r "$config" ]; then
+    zenity --error --text="Missing transcription hotkey configuration. Run the installer again."
+    exit 1
+fi
+
+install -d -m 700 "$cache" || exit 1
+
+# Keep this lock open for the lifetime of the session.
+exec 9>"$cache/session.lock"
+if ! flock -n 9; then
+    zenity --error --text="A transcription session is already running."
+    exit 1
+fi
+
+# Start a separate X11 key-grabber; close its copy of the lock descriptor.
+xbindkeys -n -f "$config" 9>&- &
+hotkeys_pid=$!
+
+cleanup() {
+    kill "$hotkeys_pid" 2>/dev/null || :
+    wait "$hotkeys_pid" 2>/dev/null || :
+}
+trap cleanup EXIT
+
+# Keep the working playback settings; normal mpv configuration is unchanged.
+mpv \
+    --speed=0.6 \
+    --audio-pitch-correction=yes \
+    --force-window=yes \
+    --save-position-on-quit \
+    --input-ipc-server="$cache/control.sock" \
+    -- "$file" 9>&-
